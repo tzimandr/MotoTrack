@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RideCard } from '@/components/ride-card';
 import { Txt } from '@/components/txt';
 import { Card, Chip, IconButton } from '@/components/ui';
-import { discoverRoutes, rides, weekStats } from '@/data/sample';
+import { useMyRides } from '@/data/my-rides';
+import { discoverRoutes, rides } from '@/data/sample';
 import type { Ride } from '@/data/types';
 import { useTheme } from '@/theme/settings-context';
 import { space } from '@/theme/typography';
@@ -24,6 +25,7 @@ export function Feed() {
   const { colors } = useTheme();
   const [segment, setSegment] = useState<Segment>('following');
   const data = SOURCES[segment];
+  const week = useWeekStats();
 
   const header = (
     <View>
@@ -43,16 +45,19 @@ export function Feed() {
       <Card style={{ padding: 16, marginTop: 4 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Txt size={13} weight={500} color="muted">
-            This week
+            Last 7 days
           </Txt>
-          <Txt size={12} weight={600} color="accent">
-            +{weekStats.changePct}% vs last week
-          </Txt>
+          {week.changePct != null && (
+            <Txt size={12} weight={600} color={week.changePct >= 0 ? 'accent' : 'muted'}>
+              {week.changePct >= 0 ? '+' : ''}
+              {week.changePct}% vs week before
+            </Txt>
+          )}
         </View>
         <View style={{ flexDirection: 'row', marginTop: 10 }}>
-          <WeekStat value={String(weekStats.km)} unit="km" label="Distance" />
-          <WeekStat value={formatHoursMinutes(weekStats.timeSec)} unit="h" label="Ride time" />
-          <WeekStat value={String(weekStats.rides)} label="Rides" />
+          <WeekStat value={String(Math.round(week.km))} unit="km" label="Distance" />
+          <WeekStat value={formatHoursMinutes(week.timeSec)} unit="h" label="Ride time" />
+          <WeekStat value={String(week.rides)} label="Rides" />
         </View>
       </Card>
 
@@ -84,6 +89,25 @@ export function Feed() {
       }
     />
   );
+}
+
+const DAY = 86_400_000;
+
+/** Your last 7 days vs the 7 before, from rides recorded on this phone. */
+function useWeekStats() {
+  const { rides: mine } = useMyRides();
+  const now = Date.now();
+  const age = (iso: string) => now - new Date(iso).getTime();
+  const thisWeek = mine.filter((r) => age(r.startedAt) <= 7 * DAY);
+  const lastWeek = mine.filter((r) => age(r.startedAt) > 7 * DAY && age(r.startedAt) <= 14 * DAY);
+  const km = thisWeek.reduce((s, r) => s + r.distanceKm, 0);
+  const prevKm = lastWeek.reduce((s, r) => s + r.distanceKm, 0);
+  return {
+    km,
+    timeSec: thisWeek.reduce((s, r) => s + r.movingTimeSec, 0),
+    rides: thisWeek.length,
+    changePct: prevKm > 0 ? Math.round(((km - prevKm) / prevKm) * 100) : null,
+  };
 }
 
 function WeekStat({ value, unit, label }: { value: string; unit?: string; label: string }) {

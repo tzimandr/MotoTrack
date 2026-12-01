@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
 import {
   createContext,
   useCallback,
@@ -10,6 +11,8 @@ import {
 } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { isAfterDark } from '@/utils/sun';
+
 import { palettes, type Palette, type Scheme } from './colors';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -18,7 +21,7 @@ export type Settings = {
   themeMode: ThemeMode;
   /** Dark map while recording, whatever theme is picked */
   darkMapWhileRecording: boolean;
-  /** Switch to dark at sunset (needs location — wired up in step 6) */
+  /** Switch to dark between sunset and sunrise (uses the last known location) */
   darkAtSunset: boolean;
   /** Keep the screen awake during a ride */
   keepScreenOn: boolean;
@@ -69,12 +72,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const scheme: Scheme =
+  const afterDark = useAfterDark(settings.darkAtSunset);
+
+  const chosen: Scheme =
     settings.themeMode === 'system'
       ? systemScheme === 'dark'
         ? 'dark'
         : 'light'
       : settings.themeMode;
+  const scheme: Scheme = settings.darkAtSunset && afterDark ? 'dark' : chosen;
 
   const value = useMemo(
     () => ({ settings, update, scheme, colors: palettes[scheme], ready }),
@@ -82,6 +88,39 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+/**
+ * Re-checks every minute whether the sun has set where you are.
+ * Uses the last known position only if location is already allowed — it never asks.
+ */
+function useAfterDark(enabled: boolean): boolean {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    let place: { lat: number; lng: number } | null = null;
+    const check = () => alive && setDark(isAfterDark(new Date(), place));
+    (async () => {
+      try {
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (perm.granted) {
+          const last = await Location.getLastKnownPositionAsync();
+          if (last) place = { lat: last.coords.latitude, lng: last.coords.longitude };
+        }
+      } catch {
+        // fall back to fixed evening hours
+      }
+      check();
+    })();
+    check();
+    const id = setInterval(check, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [enabled]);
+  return enabled && dark;
 }
 
 export function useSettings() {

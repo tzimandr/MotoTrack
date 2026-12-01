@@ -6,6 +6,7 @@ import { MonthBars } from '@/components/charts';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
 import { Avatar, Card, IconButton } from '@/components/ui';
+import { useMyRides } from '@/data/my-rides';
 import { badges, bikes, me, profileStats } from '@/data/sample';
 import { useTheme } from '@/theme/settings-context';
 import { radius, space } from '@/theme/typography';
@@ -18,6 +19,7 @@ export function Profile() {
   const { colors } = useTheme();
   const router = useRouter();
   const s = profileStats;
+  const year = useYearStats();
 
   return (
     <ScrollView
@@ -47,12 +49,12 @@ export function Profile() {
           </Txt>
         </View>
         <View style={{ flexDirection: 'row', marginTop: 8 }}>
-          <YearStat value={formatInt(s.yearKm)} label="km ridden" />
-          <YearStat value={String(s.yearRides)} label="rides" />
-          <YearStat value={`${s.yearHours} h`} label="in the saddle" />
+          <YearStat value={formatInt(year.km)} label="km ridden" />
+          <YearStat value={String(year.rides)} label="rides" />
+          <YearStat value={`${Math.round(year.hours)} h`} label="in the saddle" />
         </View>
         <View style={{ marginTop: 14 }}>
-          <MonthBars values={s.monthlyKm} labels={MONTH_LETTERS.slice(0, s.monthlyKm.length)} />
+          <MonthBars values={year.monthlyKm} labels={MONTH_LETTERS.slice(0, year.monthlyKm.length)} />
         </View>
       </Card>
 
@@ -112,6 +114,21 @@ export function Profile() {
       </View>
     </ScrollView>
   );
+}
+
+/** This calendar year's totals from rides recorded on this phone. */
+function useYearStats() {
+  const { rides } = useMyRides();
+  const now = new Date();
+  const thisYear = rides.filter((r) => new Date(r.startedAt).getFullYear() === now.getFullYear());
+  const monthlyKm = Array.from({ length: now.getMonth() + 1 }, () => 0);
+  for (const r of thisYear) monthlyKm[new Date(r.startedAt).getMonth()] += r.distanceKm;
+  return {
+    km: thisYear.reduce((a, r) => a + r.distanceKm, 0),
+    rides: thisYear.length,
+    hours: thisYear.reduce((a, r) => a + r.movingTimeSec, 0) / 3600,
+    monthlyKm,
+  };
 }
 
 function YearStat({ value, label }: { value: string; label: string }) {

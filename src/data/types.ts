@@ -31,8 +31,12 @@ export type Ride = {
   maxLeanDeg: number;
   /** GPS line of the ride */
   points: LatLng[];
-  /** Altitude samples in metres, evenly spaced along the ride */
+  /** The line split at pauses (recorded rides); falls back to `points` */
+  segments?: LatLng[][];
+  /** Altitude samples in metres, evenly spaced along the ride (empty if unknown) */
   elevation: number[];
+  /** Recorded on this phone — can be renamed and deleted */
+  own?: boolean;
   likes: number;
   comments: number;
   tags: RouteTag[];

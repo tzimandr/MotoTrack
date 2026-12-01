@@ -37,7 +37,7 @@ export function RideCard({ ride, index = 0 }: { ride: Ride; index?: number }) {
 
       <Link href={{ pathname: '/ride/[id]', params: { id: ride.id } }} asChild>
         <Pressable accessibilityRole="link" accessibilityLabel={`Open ride: ${ride.title}`}>
-          <RouteMap lines={[{ points: ride.points, ends: true }]} height={150} seed={index} />
+          <RouteMap lines={[{ points: ride.points, ends: true }]} height={150} />
         </Pressable>
       </Link>
 

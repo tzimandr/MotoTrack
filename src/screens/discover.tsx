@@ -97,8 +97,8 @@ export function Discover() {
           <RouteMap
             lines={mapLines}
             height={220}
-            seed={1}
             rounded={radius.xl}
+            padding={24}
             accessibilityLabel={`Map of ${results.length} routes near Patras`}
           />
         ) : (

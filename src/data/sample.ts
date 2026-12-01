@@ -1,6 +1,6 @@
 /**
- * Sample data for building the screens (step 2 of the plan).
- * Replaced by real recordings (step 3) and Supabase (step 4).
+ * Sample data for the parts that need other riders (Feed, Discover).
+ * Your own rides are real now (see my-rides.ts); Supabase replaces the rest in step 4.
  */
 import { addBends, type LatLng } from '@/utils/geo';
 
@@ -179,8 +179,8 @@ export const rides: Ride[] = [
   },
 ];
 
-/** The signed-in rider's own rides (Rides tab + Profile). */
-export const myRides: Ride[] = [
+/** Sample rides that the Discover routes below are based on. */
+const sampleRoutes: Ride[] = [
   {
     id: 'm-kalavryta',
     title: 'Patras → Kalavryta',
@@ -282,7 +282,7 @@ export const discoverRoutes: Ride[] = [
     tags: ['coastal', 'scenic'],
   },
   {
-    ...myRides[2],
+    ...sampleRoutes[2],
     id: 'd-panachaiko-summit',
     title: 'Panachaiko summit',
     kind: 'Gravel finish',
@@ -292,7 +292,7 @@ export const discoverRoutes: Ride[] = [
     tags: ['gravel', 'twisties'],
   },
   {
-    ...myRides[1],
+    ...sampleRoutes[1],
     id: 'd-achaia-hills',
     title: 'Achaia hills loop',
     kind: 'Backroads',
@@ -302,7 +302,7 @@ export const discoverRoutes: Ride[] = [
     tags: ['twisties'],
   },
   {
-    ...myRides[0],
+    ...sampleRoutes[0],
     id: 'd-patras-kalavryta',
     title: 'Patras → Kalavryta classic',
     kind: 'Mountain road',
@@ -313,7 +313,7 @@ export const discoverRoutes: Ride[] = [
   },
 ];
 
-export const allRides: Ride[] = [...rides, ...myRides, ...discoverRoutes];
+export const allRides: Ride[] = [...rides, ...discoverRoutes];
 
 export function findRide(id: string): Ride | undefined {
   return allRides.find((r) => r.id === id);
@@ -330,23 +330,8 @@ export const badges: Badge[] = [
   { id: 'passes', value: '10', label: 'passes · locked', locked: true },
 ];
 
+/** Followers come from Supabase in step 4. */
 export const profileStats = {
   followers: 128,
   following: 96,
-  yearKm: 4812,
-  yearRides: 63,
-  yearHours: 118,
-  /** km per month, Jan → current month */
-  monthlyKm: [160, 240, 440, 600, 720, 800, 1000, 880, 680, 560, 960],
 };
-
-export const weekStats = {
-  km: 312,
-  timeSec: 6 * 3600 + 40 * 60,
-  rides: 4,
-  changePct: 18,
-};
-
-/** Route the Record screen follows while simulating a ride (step 2 only). */
-export const simulatedRoute = panachaiko;
-export const simulatedElevation = rides[0].elevation;

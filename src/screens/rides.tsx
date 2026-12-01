@@ -1,29 +1,34 @@
-import { Link } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Link, useRouter } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { RouteMap } from '@/components/route-map';
+import { RouteSketch } from '@/components/route-sketch';
 import { Txt } from '@/components/txt';
-import { Card, Stat } from '@/components/ui';
-import { myRides } from '@/data/sample';
+import { Button, Card, Stat } from '@/components/ui';
+import { useMyRides } from '@/data/my-rides';
 import { useTheme } from '@/theme/settings-context';
 import { radius, space } from '@/theme/typography';
 import { formatDurationLong, formatInt, formatKm, formatRideDate } from '@/utils/format';
 
-/** Your own recorded rides. (Not in the mockups — built in the same style.) */
+const DAY = 86_400_000;
+
+/** Rides recorded on this phone. */
 export function Rides() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const router = useRouter();
+  const { rides, loading, error } = useMyRides();
 
-  const totalKm = myRides.reduce((s, r) => s + r.distanceKm, 0);
-  const totalSec = myRides.reduce((s, r) => s + r.movingTimeSec, 0);
-  const totalClimb = myRides.reduce((s, r) => s + r.climbM, 0);
+  const recent = rides.filter((r) => Date.now() - new Date(r.startedAt).getTime() <= 30 * DAY);
+  const totalKm = recent.reduce((s, r) => s + r.distanceKm, 0);
+  const totalSec = recent.reduce((s, r) => s + r.movingTimeSec, 0);
+  const totalClimb = recent.reduce((s, r) => s + r.climbM, 0);
 
   return (
     <FlatList
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: space.screen, paddingBottom: 32, gap: 10 }}
-      data={myRides}
+      data={rides}
       keyExtractor={(r) => r.id}
       ListHeaderComponent={
         <View style={{ gap: 14, marginBottom: 4 }}>
@@ -41,17 +46,40 @@ export function Rides() {
               <Stat label="Climb" value={formatInt(totalClimb)} unit="m" size={22} />
             </View>
           </Card>
-          <Txt size={16} weight={600} style={{ marginTop: 6 }}>
-            Recent
-          </Txt>
+          {rides.length > 0 && (
+            <Txt size={16} weight={600} style={{ marginTop: 6 }}>
+              Recent
+            </Txt>
+          )}
         </View>
+      }
+      ListEmptyComponent={
+        loading ? (
+          <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
+        ) : (
+          <Card style={{ padding: 20, gap: 8, marginTop: 6 }}>
+            <Txt display size={20}>
+              {error ? 'Couldn’t open your rides' : 'No rides yet'}
+            </Txt>
+            <Txt size={14} color="muted" lineHeight={20}>
+              {error
+                ? error
+                : 'Tap the green button to record your first ride. It’s saved on your phone, even without signal.'}
+            </Txt>
+            {!error && (
+              <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                <Button label="Record a ride" onPress={() => router.push('/record')} />
+              </View>
+            )}
+          </Card>
+        )
       }
       renderItem={({ item, index }) => (
         <Link href={{ pathname: '/ride/[id]', params: { id: item.id } }} asChild>
           <Pressable accessibilityRole="link" accessibilityLabel={`${item.title}, ${formatKm(item.distanceKm)} km`}>
             {({ pressed }) => (
               <Card style={[styles.row, pressed && { opacity: 0.8 }]}>
-                <RouteMap
+                <RouteSketch
                   lines={[{ points: item.points, width: 3 }]}
                   height={64}
                   seed={index}
@@ -67,7 +95,8 @@ export function Rides() {
                     {formatRideDate(item.startedAt)} · {item.bike}
                   </Txt>
                   <Txt size={12} color="muted" style={{ marginTop: 2 }}>
-                    {formatDurationLong(item.movingTimeSec)} · {item.maxLeanDeg}° max lean
+                    {formatDurationLong(item.movingTimeSec)}
+                    {item.maxLeanDeg > 0 ? ` · ${item.maxLeanDeg}° max lean` : ''}
                   </Txt>
                 </View>
                 <Txt display size={18}>

@@ -36,6 +36,13 @@
             "backgroundColor": "#101412"
           }
         }
+      ],
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MotoTrack uses your location to record your rides and show where you are on the map."
+        }
       ]
     ],
     "experiments": {
