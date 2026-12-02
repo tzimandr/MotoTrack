@@ -35,8 +35,6 @@ const DEFAULTS: Settings = {
 };
 
 const STORAGE_KEY = 'serpantina.settings.v1';
-/** Key used before the rename from MotoTrack; read once so saved settings carry over */
-const LEGACY_STORAGE_KEY = 'mototrack.settings.v1';
 
 type SettingsContextValue = {
   settings: Settings;
@@ -57,7 +55,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => raw ?? AsyncStorage.getItem(LEGACY_STORAGE_KEY))
       .then((raw) => {
         if (raw) setSettings({ ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) });
       })

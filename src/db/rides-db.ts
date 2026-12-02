@@ -60,9 +60,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 function db(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
-      // File name kept from the old working name (MotoTrack) so rides already
-      // saved on the phone aren't lost. Not visible to users.
-      const d = await SQLite.openDatabaseAsync('mototrack.db');
+      const d = await SQLite.openDatabaseAsync('serpantina.db');
       await migrate(d);
       return d;
     })();
