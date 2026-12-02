@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDisplayName } from '@/auth/auth-context';
 import { MonthBars } from '@/components/charts';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
@@ -20,6 +21,7 @@ export function Profile() {
   const router = useRouter();
   const s = profileStats;
   const year = useYearStats();
+  const name = useDisplayName();
 
   return (
     <ScrollView
@@ -27,10 +29,10 @@ export function Profile() {
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: space.screen, paddingBottom: 32, gap: 14 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Avatar name={me.name} size={68} highlight ring />
+        <Avatar name={name} size={68} highlight ring />
         <View style={{ flex: 1 }}>
           <Txt display size={24} lineHeight={28} accessibilityRole="header">
-            {me.name}
+            {name}
           </Txt>
           <Txt size={13} color="muted" style={{ marginTop: 2 }}>
             {me.city} · {s.followers} followers · {s.following} following

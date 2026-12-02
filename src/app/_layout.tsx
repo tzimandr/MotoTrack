@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
+import { AuthProvider, useAuth } from '@/auth/auth-context';
 import { SettingsProvider, useSettings } from '@/theme/settings-context';
 import { fontAssets } from '@/theme/typography';
 
@@ -14,15 +15,19 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   return (
     <SettingsProvider>
-      <ThemedApp />
+      <AuthProvider>
+        <ThemedApp />
+      </AuthProvider>
     </SettingsProvider>
   );
 }
 
 function ThemedApp() {
   const { colors, scheme, ready } = useSettings();
+  const { session, ready: authReady } = useAuth();
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const loaded = ready && (fontsLoaded || !!fontError);
+  const loaded = ready && authReady && (fontsLoaded || !!fontError);
+  const signedIn = !!session;
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
@@ -54,13 +59,20 @@ function ThemedApp() {
     <ThemeProvider value={navTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="ride/[id]" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen
-          name="record"
-          options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom' }}
-        />
+        {/* The app itself — only when signed in */}
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="ride/[id]" />
+          <Stack.Screen name="settings" />
+          <Stack.Screen
+            name="record"
+            options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom' }}
+          />
+        </Stack.Protected>
+        {/* Sign in / create account — only when signed out */}
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

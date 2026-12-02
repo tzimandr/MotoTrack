@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuth, useDisplayName } from '@/auth/auth-context';
 import { BackHeader } from '@/components/back-header';
 import { Txt } from '@/components/txt';
 import { Card, SectionLabel } from '@/components/ui';
@@ -26,6 +27,15 @@ const TOGGLES: { key: ToggleKey; label: string; sub: string }[] = [
 export function AppearanceSettings() {
   const insets = useSafeAreaInsets();
   const { settings, update, colors } = useSettings();
+  const { user, signOut } = useAuth();
+  const name = useDisplayName();
+
+  const confirmSignOut = () => {
+    Alert.alert('Sign out?', 'Rides saved on this phone stay here. You can sign back in any time.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut().catch(() => {}) },
+    ]);
+  };
 
   return (
     <ScrollView
@@ -93,6 +103,33 @@ export function AppearanceSettings() {
               />
             </View>
           ))}
+        </Card>
+      </View>
+
+      <View style={{ marginTop: 24 }}>
+        <SectionLabel>Account</SectionLabel>
+        <Card style={{ overflow: 'hidden', borderRadius: radius.lg }}>
+          <View style={styles.toggleRow}>
+            <View style={{ flex: 1 }}>
+              <Txt weight={500}>{name}</Txt>
+              <Txt size={12} color="muted" style={{ marginTop: 2 }}>
+                {user?.email ?? ''}
+              </Txt>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={confirmSignOut}
+            style={({ pressed }) => [
+              styles.toggleRow,
+              { borderTopWidth: 1, borderTopColor: colors.border, minHeight: 48 },
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <Txt weight={600} color={colors.rec}>
+              Sign out
+            </Txt>
+          </Pressable>
         </Card>
       </View>
     </ScrollView>
