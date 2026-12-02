@@ -49,7 +49,7 @@ export function RideSummary({ id, justSaved = false }: { id: string; justSaved?:
     Share.share({
       message: `${ride.title} — ${formatKm(ride.distanceKm)} km, ${formatHoursMinutes(ride.movingTimeSec)} moving${
         ride.maxLeanDeg ? `, ${ride.maxLeanDeg}° max lean` : ''
-      }. Recorded with MotoTrack.`,
+      }. Recorded with Serpantina.`,
     }).catch(() => {});
   };
 

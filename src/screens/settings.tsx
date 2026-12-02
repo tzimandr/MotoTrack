@@ -37,7 +37,7 @@ export function AppearanceSettings() {
         Appearance
       </Txt>
       <Txt size={14} color="muted" lineHeight={20}>
-        Choose how MotoTrack looks. Tap an option to switch straight away.
+        Choose how Serpantina looks. Tap an option to switch straight away.
       </Txt>
 
       <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={styles.modes}>

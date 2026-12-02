@@ -79,7 +79,7 @@ export function Record() {
         if (!row) return;
         Alert.alert(
           'Unfinished ride found',
-          'MotoTrack was closed during a ride. What would you like to do with it?',
+          'Serpantina was closed during a ride. What would you like to do with it?',
           [
             { text: 'Continue riding', onPress: () => rec.recover(row).catch(() => {}) },
             {
@@ -247,7 +247,7 @@ export function Record() {
       {rec.backgroundGapSec != null && (
         <View style={[styles.banner, { top: insets.top + (follow ? 56 : 104), backgroundColor: mapPalette.glass }]}>
           <Txt size={13} weight={600} color={mapPalette.text} style={{ flex: 1 }} lineHeight={18}>
-            GPS stopped for {formatGap(rec.backgroundGapSec)} while MotoTrack was in the background. Keep the app open
+            GPS stopped for {formatGap(rec.backgroundGapSec)} while Serpantina was in the background. Keep the app open
             while you ride.
           </Txt>
           <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={rec.dismissBackgroundGap} hitSlop={10}>
@@ -342,7 +342,7 @@ function PermissionPanel({ state, onRetry }: { state: string; onRetry: () => voi
   return (
     <View style={{ marginTop: 20, gap: 10 }}>
       <Txt display size={24}>
-        {servicesOff ? 'Location Services are off' : 'MotoTrack needs your location'}
+        {servicesOff ? 'Location Services are off' : 'Serpantina needs your location'}
       </Txt>
       <Txt size={14} color="muted" lineHeight={20}>
         {servicesOff

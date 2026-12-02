@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "MotoTrack",
-    "slug": "mototrack",
-    "scheme": "mototrack",
+    "name": "Serpantina",
+    "slug": "serpantina",
+    "scheme": "serpantina",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.dimitrios.mototrack"
+      "bundleIdentifier": "com.dimitrios.serpantina"
     },
     "android": {
       "adaptiveIcon": {
@@ -41,7 +41,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "MotoTrack uses your location to record your rides and show where you are on the map."
+          "locationWhenInUsePermission": "Serpantina uses your location to record your rides and show where you are on the map."
         }
       ]
     ],

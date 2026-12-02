@@ -33,7 +33,7 @@ export function Feed() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
           <Txt display size={24} accessibilityRole="header">
-            MotoTrack
+            Serpantina
           </Txt>
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>

@@ -1,4 +1,4 @@
-# MotoTrack
+# Serpantina
 
 Record, share and discover motorcycle routes — Strava for motorbike rides.
 Solo iPhone app built with React Native + Expo (TypeScript).
@@ -47,7 +47,7 @@ src/
 - [ ] Step 7: TestFlight
 
 Recording uses real GPS. In Expo Go, iOS only sends location while the app is open on
-screen, so keep MotoTrack open (with "Keep screen on") while riding. Background recording
+screen, so keep Serpantina open (with "Keep screen on") while riding. Background recording
 comes with the development build. Feed and Discover still show sample riders until Supabase
 (step 4); your own rides, the weekly card and the profile stats are real.
 
