@@ -7,6 +7,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
 import { AuthProvider, useAuth } from '@/auth/auth-context';
+import { useAutoSync } from '@/sync/ride-sync';
 import { SettingsProvider, useSettings } from '@/theme/settings-context';
 import { fontAssets } from '@/theme/typography';
 
@@ -28,6 +29,7 @@ function ThemedApp() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const loaded = ready && authReady && (fontsLoaded || !!fontError);
   const signedIn = !!session;
+  useAutoSync(session?.user.id ?? null); // upload finished rides in the background
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});

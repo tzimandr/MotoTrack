@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth, useDisplayName } from '@/auth/auth-context';
 import { BackHeader } from '@/components/back-header';
 import { Txt } from '@/components/txt';
 import { Card, SectionLabel } from '@/components/ui';
+import { syncRides, useSyncStatus } from '@/sync/ride-sync';
 import { dark, light, type Palette } from '@/theme/colors';
 import { useSettings, type Settings, type ThemeMode } from '@/theme/settings-context';
 import { radius, space } from '@/theme/typography';
@@ -29,9 +30,22 @@ export function AppearanceSettings() {
   const { settings, update, colors } = useSettings();
   const { user, signOut } = useAuth();
   const name = useDisplayName();
+  const sync = useSyncStatus();
+  const syncing = sync.state === 'syncing';
+  const syncText = syncing
+    ? 'Uploading…'
+    : sync.state === 'offline'
+      ? `No connection — ${sync.pending || 'some'} ride${sync.pending === 1 ? '' : 's'} waiting`
+      : sync.state === 'error'
+        ? `Upload failed: ${sync.lastError ?? 'unknown error'}`
+        : sync.pending > 0
+          ? `${sync.pending} ride${sync.pending === 1 ? '' : 's'} waiting to upload`
+          : 'All rides uploaded';
 
   const confirmSignOut = () => {
-    Alert.alert('Sign out?', 'Rides saved on this phone stay here. You can sign back in any time.', [
+    Alert.alert('Sign out?', sync.pending > 0
+        ? `${sync.pending} ride${sync.pending === 1 ? ' hasn’t' : 's haven’t'} been uploaded yet. They stay on this phone and upload next time you sign in.`
+        : 'Rides saved on this phone stay here. You can sign back in any time.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => signOut().catch(() => {}) },
     ]);
@@ -116,6 +130,39 @@ export function AppearanceSettings() {
                 {user?.email ?? ''}
               </Txt>
             </View>
+          </View>
+          <View style={[styles.toggleRow, { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <Txt weight={500}>Cloud sync</Txt>
+              <Txt
+                size={12}
+                color={sync.state === 'error' ? colors.rec : 'muted'}
+                lineHeight={16}
+                style={{ marginTop: 2 }}
+                accessibilityLiveRegion="polite"
+              >
+                {syncText}
+              </Txt>
+            </View>
+            {syncing ? (
+              <ActivityIndicator color={colors.accent} />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Upload rides now"
+                hitSlop={8}
+                onPress={() => {
+                  if (!user) return;
+                  Haptics.selectionAsync().catch(() => {});
+                  syncRides(user.id).catch(() => {});
+                }}
+                style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}
+              >
+                <Txt size={13} weight={600} color="accent">
+                  Upload now
+                </Txt>
+              </Pressable>
+            )}
           </View>
           <Pressable
             accessibilityRole="button"

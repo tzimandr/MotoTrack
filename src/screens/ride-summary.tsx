@@ -12,6 +12,7 @@ import { Txt } from '@/components/txt';
 import { Button, Card, IconButton, Stat } from '@/components/ui';
 import { useRide } from '@/data/my-rides';
 import { deleteRide, renameRide } from '@/db/rides-db';
+import { useRideCloudState } from '@/sync/ride-sync';
 import { useTheme } from '@/theme/settings-context';
 import { radius, space } from '@/theme/typography';
 import { formatHoursMinutes, formatInt, formatKm, formatRideDate } from '@/utils/format';
@@ -22,6 +23,7 @@ export function RideSummary({ id, justSaved = false }: { id: string; justSaved?:
   const router = useRouter();
   const ride = useRide(id);
   const [savedRoute, setSavedRoute] = useState(false);
+  const cloud = useRideCloudState(id);
 
   if (!ride) {
     return (
@@ -66,7 +68,7 @@ export function RideSummary({ id, justSaved = false }: { id: string; justSaved?:
     );
 
   const confirmDelete = () =>
-    Alert.alert('Delete this ride?', 'It will be removed from your phone. This can’t be undone.', [
+    Alert.alert('Delete this ride?', 'It will be removed from your phone and your Serpantina account. This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -147,9 +149,19 @@ export function RideSummary({ id, justSaved = false }: { id: string; justSaved?:
         )}
 
         {ride.own && (
-          <Txt size={12} color="muted" lineHeight={17} style={{ marginTop: 14 }}>
-            Saved on this phone. Lean angle is estimated from your speed and how sharply you turn.
-          </Txt>
+          <View style={{ marginTop: 14, gap: 6 }}>
+            {cloud ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLiveRegion="polite">
+                <Icon name={cloud === 'uploaded' ? 'check' : 'signal'} size={14} color={cloud === 'uploaded' ? colors.accent : colors.muted} />
+                <Txt size={12} weight={600} color={cloud === 'uploaded' ? 'accent' : 'muted'}>
+                  {cloud === 'uploaded' ? 'Uploaded to your account' : 'Waiting to upload — goes up automatically when you have signal'}
+                </Txt>
+              </View>
+            ) : null}
+            <Txt size={12} color="muted" lineHeight={17}>
+              Also saved on this phone. Lean angle is estimated from your speed and how sharply you turn.
+            </Txt>
+          </View>
         )}
       </ScrollView>
 

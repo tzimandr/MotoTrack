@@ -1,7 +1,8 @@
 /**
  * Rides stored on the phone (SQLite). Points are written DURING the ride,
  * so a dead battery or a crash never loses more than a few seconds.
- * Step 4 adds uploading these to Supabase; this stays the offline copy.
+ * Finished rides are uploaded to Supabase by `src/sync/ride-sync.ts`;
+ * this stays the offline copy.
  */
 import * as SQLite from 'expo-sqlite';
 
@@ -25,6 +26,12 @@ export type RideRow = {
   maxLeanDeg: number;
   /** Thinned line for list thumbnails */
   preview: LatLng[];
+  /** Supabase user this ride belongs to (null = recorded before signing in, claimed on first sync) */
+  userId: string | null;
+  /** When it was last uploaded (null = never) */
+  syncedAt: number | null;
+  /** > 0 = changed since the last upload */
+  dirty: number;
 };
 
 type DbRide = {
@@ -41,6 +48,9 @@ type DbRide = {
   climb_m: number;
   max_lean_deg: number;
   preview: string | null;
+  user_id: string | null;
+  synced_at: number | null;
+  dirty: number;
 };
 
 type DbPoint = {
@@ -109,6 +119,19 @@ async function migrate(d: SQLite.SQLiteDatabase) {
       PRAGMA user_version = 1;
     `);
   }
+  if (version < 2) {
+    // Cloud sync: who owns the ride, when it was uploaded, and whether it changed since.
+    await d.execAsync(`
+      ALTER TABLE rides ADD COLUMN user_id TEXT;
+      ALTER TABLE rides ADD COLUMN synced_at INTEGER;
+      ALTER TABLE rides ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+      CREATE TABLE IF NOT EXISTS deleted_rides (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL
+      );
+      PRAGMA user_version = 2;
+    `);
+  }
 }
 
 // ── Change notifications, so lists refresh after a ride is saved/renamed/deleted
@@ -142,6 +165,9 @@ function toRow(r: DbRide): RideRow {
     climbM: r.climb_m,
     maxLeanDeg: r.max_lean_deg,
     preview,
+    userId: r.user_id ?? null,
+    syncedAt: r.synced_at ?? null,
+    dirty: r.dirty ?? 1,
   };
 }
 
@@ -220,7 +246,7 @@ export async function finishRide(
   await saveProgress(rideId, stats, elapsedSec);
   const d = await db();
   await d.runAsync(
-    "UPDATE rides SET status = 'finished', ended_at = ?, preview = ? WHERE id = ?",
+    "UPDATE rides SET status = 'finished', ended_at = ?, preview = ?, dirty = dirty + 1 WHERE id = ?",
     endedAt,
     JSON.stringify(preview.map((p) => ({ lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }))),
     rideId,
@@ -276,15 +302,79 @@ export async function getUnfinishedRide(): Promise<RideRow | null> {
 
 export async function renameRide(id: string, title: string): Promise<void> {
   const d = await db();
-  await d.runAsync('UPDATE rides SET title = ? WHERE id = ?', title.trim() || 'Ride', id);
+  await d.runAsync('UPDATE rides SET title = ?, dirty = dirty + 1 WHERE id = ?', title.trim() || 'Ride', id);
   emit();
 }
 
 export async function deleteRide(id: string): Promise<void> {
   const d = await db();
   await d.withExclusiveTransactionAsync(async (txn) => {
+    // If it was uploaded, remember to delete it from the cloud too (works offline; done on next sync).
+    await txn.runAsync(
+      'INSERT OR REPLACE INTO deleted_rides (id, user_id) SELECT id, user_id FROM rides WHERE id = ? AND synced_at IS NOT NULL AND user_id IS NOT NULL',
+      id,
+    );
     await txn.runAsync('DELETE FROM points WHERE ride_id = ?', id);
     await txn.runAsync('DELETE FROM rides WHERE id = ?', id);
   });
   emit();
+}
+
+// ── Cloud sync helpers (used by src/sync/ride-sync.ts) ─────────────────────
+
+/**
+ * Finished rides of this user that changed since their last upload.
+ * Rides recorded before anyone signed in on this phone are given to this user first.
+ */
+export async function listRidesToUpload(userId: string): Promise<RideRow[]> {
+  const d = await db();
+  await d.runAsync('UPDATE rides SET user_id = ? WHERE user_id IS NULL', userId);
+  const rows = await d.getAllAsync<DbRide>(
+    "SELECT * FROM rides WHERE status = 'finished' AND user_id = ? AND dirty > 0 ORDER BY started_at",
+    userId,
+  );
+  return rows.map(toRow);
+}
+
+/**
+ * Mark a ride as uploaded — but only if it wasn't renamed meanwhile
+ * (`dirty` still equals what was uploaded), otherwise it uploads again next time.
+ */
+export async function markUploaded(id: string, uploadedDirty: number, at: number): Promise<void> {
+  const d = await db();
+  await d.runAsync('UPDATE rides SET dirty = 0, synced_at = ? WHERE id = ? AND dirty = ?', at, id, uploadedDirty);
+  emitSync();
+}
+
+export async function listPendingDeletes(userId: string): Promise<string[]> {
+  const d = await db();
+  const rows = await d.getAllAsync<{ id: string }>('SELECT id FROM deleted_rides WHERE user_id = ?', userId);
+  return rows.map((r) => r.id);
+}
+
+export async function clearPendingDelete(id: string): Promise<void> {
+  const d = await db();
+  await d.runAsync('DELETE FROM deleted_rides WHERE id = ?', id);
+}
+
+/** How many of this user's rides (and deletions) are still waiting for the cloud. */
+export async function countPendingSync(userId: string): Promise<number> {
+  const d = await db();
+  const a = await d.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM rides WHERE status = 'finished' AND (user_id = ? OR user_id IS NULL) AND dirty > 0",
+    userId,
+  );
+  const b = await d.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM deleted_rides WHERE user_id = ?', userId);
+  return (a?.n ?? 0) + (b?.n ?? 0);
+}
+
+// Separate from onRidesChanged: an upload doesn't change what the ride looks like,
+// so lists and maps don't need to reload — only sync badges do.
+const syncListeners = new Set<() => void>();
+export function onSyncChanged(fn: () => void): () => void {
+  syncListeners.add(fn);
+  return () => syncListeners.delete(fn);
+}
+function emitSync() {
+  syncListeners.forEach((fn) => fn());
 }
